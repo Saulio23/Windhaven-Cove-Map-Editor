@@ -1,41 +1,34 @@
-# WHC World Editor 0.2
+# Windhaven Cove
 
-Standalone browser-based map editor prototype for Windhaven Cove. Open `editor/index.html` in a modern browser or serve the `editor` folder from a local/static web server.
+A pixel-art farm / life-sim RPG set on an archipelago. HTML5 canvas + vanilla JavaScript, built for GitHub Pages and phone-first touch play, with up to 4-player co-op.
 
-## 0.2 changes
+**Version notes: see the Changelog (Home screen, bottom right, or the pause menu).**
 
-- Dedicated Paint / Add tool: paints the selected terrain into empty cells or replaces existing terrain.
-- Dedicated Remove Tile tool: removes cells completely, creating irregular map outlines. Removed cells are stored as `null` in the editor project and export as `void` in the game map.
-- Map dimensions still define a rectangular storage envelope; the terrain footprint inside it can now have irregular edges and holes.
-- Undo / redo buttons plus Ctrl/Cmd+Z and Ctrl/Cmd+Y keyboard shortcuts.
-- Bucket Fill for contiguous regions.
-- Eyedropper to select the terrain under the pointer.
-- Brush sizes apply to painting and removal.
-- Drag interpolation helps avoid gaps during fast paint/remove strokes.
-- Save/reopen project preserves empty cells and supports earlier v0.1 project files.
-- Export uses the current v0.5 `AREA_DEFS`/`ops` map definition format and emits an `Object.assign(AREA_DEFS, ...)` script intended to load after `maps.js` and before `game.js`.
-- Export checks that the map is not entirely empty and the spawn tile is present.
-- Existing pan, zoom, grid and debug controls retained.
+## Run
+Host this folder on GitHub Pages (or any web server). On iPhone: Safari > Share > Add to Home Screen. Saves live in the browser, and Safari tabs and the home screen app keep separate saves.
 
-## Current v0.5 map format
+## Files
+`index.html`, `game.js`, `maps.js` (the area maps), `style.css`, `manifest.json`, `netconfig.json` (optional connection settings), `README.md`, `assets/`
 
-`maps.js` defines `START_AREA` and `AREA_DEFS`. Each area has `name`, `w`, `h`, `seed`, `base`, `spawn`, `ops`, `exits` and `objects` fields. `game.js` `buildArea()` creates the runtime `Uint8Array` from `base` and ordered `fill`, `ellipse` and `border` operations. Exits and objects are separate definitions.
+## Controls
+- Touch: drag to move, USE button to use the held item, tap hotbar slots, bag button for the inventory
+- Keyboard and mouse: WASD / arrows move, Space / E / Enter or a mouse click = USE on the tile you face, 1-0 or the mouse wheel for the hotbar, I inventory, P / Esc pause
+- Inventory: tap = info, hold a stack = split, drag = move
 
-Editor export uses `base: 'void'` and emits row-wise `fill` operations for each contiguous run of placed terrain. This allows the existing operation parser to create an irregular footprint without changing the map storage format. The game needs a small `VOID` tile addition so removed cells render transparent and block movement. See `integration/README.md` and `integration/game-void-support.patch`.
+## Co-op
+Home > Multiplayer > pick a world to host (the pause menu shows the 6-character join code). Friends use Join a friend's world. Free services only (GitHub Pages + PeerJS). Everyone needs the same game version.
+Settings > Connection log shows how a connection is behaving (direct or relay, ping, drops) and can copy it.
 
-## Important limitations
 
-- Terrain artwork remains placeholder colour blocks.
-- The editor currently offers grass, dirt/mud, stone, shallow freshwater and deep freshwater only.
-- Export currently handles terrain and spawn only. Exits, doors, objects, object collision, farming states, crop placement, transitions/autotiling and decorations are future work.
-- Debug mode shows the grid and the current v0.5 solid-water overlay; full object/exit debug overlays will be added with those editor tools.
-- Current v0.5 `SOLID_TILE` flags mark both shallow and deep water as solid. The planned shallow-water walkability still requires a separate main-game change.
+## Farm Test integration build
 
-## Test sequence
+This copy is a separate integration test based on Windhaven Cove v0.5.
+- The original `maps.js` is preserved unchanged; `farm_test` and its start-area override are added by `maps_custom.js`.
+- `index.html` loads `maps_custom.js` after `maps.js` and before `game.js`.
+- The exported 100x100 tile grid is loaded directly, including `null` cells as invisible, solid VOID.
+- The test build starts in `farm_test` so the editor export can be checked immediately.
+- The existing v0.5 water collision rules are unchanged in this test build.
 
-1. Open `editor/index.html`.
-2. Paint a small terrain layout, remove cells to create an irregular edge, and set the spawn on a placed tile.
-3. Test undo/redo, save/reopen and pan/zoom.
-4. Export the map JavaScript.
-5. Follow `integration/README.md` to add VOID support and load the exported script into a copy of Windhaven Cove v0.5.
-6. Temporarily set `START_AREA` to the exported area ID and test movement/collision in-game.
+## Save-file note for this test
+
+The test map is the starting area for **new save slots**. Existing saves deliberately remember the area and position where they were last saved, so opening an older save can return you to the original farm. This is expected save behaviour and protects existing progress; start a fresh Solo or Multiplayer save slot to enter `farm_test`. Existing saves have not been migrated, reset, or overwritten.
