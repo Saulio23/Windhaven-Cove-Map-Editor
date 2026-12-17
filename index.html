@@ -1,23 +1,20 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#10304a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Windhaven Cove">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Windhaven Cove</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
-<link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17242b"><title>WHC World Editor 0.2</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="game"></canvas>
-<script src="maps.js"></script>
-<script src="maps_custom.js"></script>
-<script src="game.js"></script>
-</body>
-</html>
+<header class="topbar"><div class="brand"><strong>WHC WORLD EDITOR</strong><span>0.2 · Map workflow prototype</span></div>
+<div class="top-actions"><button id="newBtn">New map</button><button id="openBtn">Open project</button><button id="saveBtn">Save project</button><button id="undoBtn" disabled>Undo</button><button id="redoBtn" disabled>Redo</button><button class="primary" id="exportBtn">Export for game</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div></header>
+<main class="layout"><aside class="panel tools">
+<h2>Map</h2><label>Area ID<input id="areaId" value="farm_test" maxlength="32"></label><label>Area name<input id="areaName" value="Farm Test" maxlength="48"></label>
+<div class="dimensions"><label>Width<input id="mapW" type="number" min="8" max="160" value="56"></label><label>Height<input id="mapH" type="number" min="8" max="160" value="44"></label></div><button id="resizeBtn" class="wide">Apply dimensions</button>
+<label>Spawn X<input id="spawnX" type="number" min="0" value="27"></label><label>Spawn Y<input id="spawnY" type="number" min="0" value="12"></label><hr>
+<h2>Tools</h2><div class="tool-grid"><button class="tool active" data-tool="paint">Paint / Add</button><button class="tool" data-tool="remove">Remove Tile</button><button class="tool" data-tool="pan">Pan / Move</button><button class="tool" data-tool="fill">Bucket Fill</button><button class="tool" data-tool="eyedropper">Eyedropper</button></div>
+<label>Brush size<select id="brushSize"><option value="1">1 × 1</option><option value="2">2 × 2</option><option value="3">3 × 3</option></select></label><hr><h2>Terrain palette</h2><div id="palette" class="palette"></div><hr>
+<h2>View</h2><label class="check"><input type="checkbox" id="gridToggle" checked> Tile grid</label><label class="check"><input type="checkbox" id="debugToggle"> Debug view</label><p class="hint">Debug shows the grid and solid-tile overlay using current v0.5 conventions. Empty cells are shown with a red tint in debug mode. Final object/exit debug overlays will follow when those editor features are added.</p>
+<p class="hint"><b>Irregular map edges:</b> use Remove Tile to cut cells out of the map. Paint / Add restores cells using the selected terrain. Removed cells export as true void space, not water.</p>
+</aside><section class="workspace"><div class="canvas-toolbar"><span id="mapInfo">farm_test · 56 × 44 · 16px tiles</span><span>Paint / Remove: drag · Pan: select Pan or hold Space · Wheel: zoom</span><button id="resetViewBtn">Reset view</button></div><div class="canvas-wrap" id="canvasWrap"><canvas id="mapCanvas" width="1200" height="800"></canvas></div><footer><span id="status">Ready. Paint adds terrain; Remove Tile creates irregular edges.</span><span>16 × 16 world tiles</span></footer></section></main>
+<script src="editor.js"></script>
+</body></html>
