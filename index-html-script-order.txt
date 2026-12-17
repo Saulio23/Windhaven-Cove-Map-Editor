@@ -1,7 +1,0 @@
-In Windhaven Cove's index.html, load the exported map script between maps.js and game.js:
-
-<script src="maps.js"></script>
-<script src="farm_test.maps_custom.js"></script>
-<script src="game.js"></script>
-
-Replace farm_test.maps_custom.js with the actual filename exported by the editor.
