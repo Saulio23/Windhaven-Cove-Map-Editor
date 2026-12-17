@@ -1,35 +1,46 @@
-# WHC World Editor 0.1
+# Windhaven Cove custom-map integration (v0.5)
 
-Standalone browser-based map editor prototype for Windhaven Cove. Open `index.html` in a modern browser or serve this folder from a local/static web server.
+The editor exports a JavaScript file containing an `Object.assign(AREA_DEFS, {...})` call. It must be loaded **after `maps.js` and before `game.js`**. This preserves the existing area-definition/build pipeline; it does not introduce a second map format.
 
-## Included in this prototype
-- Separate editor application (not embedded in the main game).
-- 16x16 map grid, with the current farm dimensions preloaded (56x44).
-- Five placeholder terrain choices for the farm milestone: grass, dirt/mud, natural stone, shallow freshwater and deep freshwater.
-- Paint, erase, brush size, map resize, spawn marker, zoom and grid toggle.
-- Debug view using the v0.5 solid-tile flags and grid convention.
-- Save/open editable `.whc-project.json` files.
-- Export a JavaScript area definition using the existing v0.5 `AREA_DEFS` / `ops` format.
+## Why a small game-code change is required
 
-## Existing v0.5 map format (inspected)
-The main game loads `maps.js` before `game.js`. `maps.js` declares `START_AREA` and `AREA_DEFS`. Each area definition includes `name`, `w`, `h`, `seed`, `base`, `spawn`, `ops`, `exits`, and `objects` (some optional). `game.js` `buildArea()` converts `base` plus ordered operations into a `Uint8Array` of tile IDs. Existing operations are `fill`, `ellipse`, and `border`. Exits are edge arrays or door objects. Objects are separate placement definitions, including fixed objects and seeded `scatter` instructions.
+The v0.5 runtime stores terrain in a `Uint8Array` and supports tile IDs 0–11. A removed editor cell must be represented by a new `void` tile ID (12). It must be invisible when drawn but solid for movement, so players cannot walk outside the irregular map shape. The editor exports `base: 'void'` and normal existing `fill` operations for all placed cells.
 
-The editor export uses `base: 'grass'` and ordered one-row `fill` operations for non-grass cells. This is valid for the current `buildArea()` parser and avoids introducing a new map representation. Exits and objects are currently empty; editor tools for them are not part of 0.1.
+Apply `game-void-support.patch` to the exact v0.5 `game.js`, or make these three changes manually:
 
-## Integrating an exported area into v0.5
-For a safe first test, do not overwrite an existing area. In the main game's `maps.js`, add the exported property (for example `farm_test: { ... }`) inside the existing `AREA_DEFS` object, before its closing `};`. Then the game needs to rebuild its runtime `AREAS` from `AREA_DEFS` after the new definition is present. In the current v0.5 startup this is done by `resetAreas()`, which runs immediately after the map definitions are read. If you add the area directly to `maps.js` before starting the game, the existing `resetAreas()` will build it automatically. To make it the starting area, change `START_AREA` to its ID; otherwise the existing area remains the start and the new one can be reached once an exit is defined.
+1. Add `VOID: 12` to the `T` object.
+2. Append `1` to `SOLID_TILE` and add `void: 12` to `TILE_NAMES`.
+3. At the very start of `drawTile(t, x, y, time)`, add `if (t === T.VOID) return;`.
 
-For a later, cleaner integration, we can add a separate `maps_custom.js` loaded after `maps.js` and before `game.js`, and merge its exported area definitions into `AREA_DEFS` before `resetAreas()` runs. That is a small main-game code change; the underlying `buildArea()` map system does not need to be replaced.
+The patch file contains only these changes. It intentionally does not change shallow-water movement; v0.5 currently treats shallow water as solid, and that is a separate gameplay change.
 
-## Important prototype limitations
-- Artwork is placeholder colour blocks, not final pixel art.
-- This version edits terrain only. It does not yet create exits, doors, objects, fences, buildings, farming states, autotile transitions or full object collision boxes.
-- Debug mode currently shows tile boundaries and solid-tile overlays. The game's existing object and exit collision overlays will be added when those map elements are supported in the editor.
-- Current v0.5 `SOLID_TILE` flags mark both shallow and deep water as solid. This differs from the planned design where shallow water is walkable; that gameplay change must be implemented and tested in the main game separately. This prototype intentionally mirrors v0.5 for compatibility.
-- The export is an area-definition snippet, not a replacement `maps.js` file.
+## Load the exported custom map
 
+1. Put the exported `farm_test.maps_custom.js` (or whatever filename the editor gives you) in the same folder as `maps.js` and `game.js`.
+2. In `index.html`, add the custom map script between the existing map and game scripts:
 
-## View navigation update (0.1.1)
-- Added a dedicated **Pan / Move** tool. Dragging the canvas while this tool is selected moves the view and never changes tiles.
-- Desktop users can also hold **Space** and drag, or use the middle/right mouse button to pan.
-- The canvas shows grab/grabbing cursors when panning.
+```html
+<script src="maps.js"></script>
+<script src="farm_test.maps_custom.js"></script>
+<script src="game.js"></script>
+```
+
+3. In `maps.js`, temporarily change `const START_AREA = 'beach_s';` to the exported Area ID (for the default editor project this is `farm_test`). This makes the exported area the starting playable area for the test. Change it back after testing if desired.
+4. Keep the custom map ID unique. If it duplicates an existing key, it intentionally replaces that area definition.
+5. Open/reload the game. `game.js` calls `resetAreas()` during startup, after the custom script has extended `AREA_DEFS`, so the custom area is built by the existing `buildArea()` function.
+
+## What should work in the first export test
+
+- Map width/height and 16px tile layout.
+- Grass, dirt/mud, natural stone, shallow freshwater and deep freshwater, using existing v0.5 tile names.
+- Irregular outlines: removed cells are invisible `void` and block movement.
+- Spawn position.
+- Existing game rendering, collision and player movement over the exported terrain.
+
+## Not yet exported by World Editor 0.2
+
+Exits/doors, placed objects, object collision boxes, farming soil states, crop placement, decorative overlays, seasonal variants and autotile metadata. These remain later editor milestones. The initial export is a terrain-only playable test area.
+
+## Important boundary detail
+
+The map's width and height remain a rectangular storage envelope, as required by the existing `buildArea()` system. The visible/playable map shape inside that envelope can be irregular because individual cells can be `void`. The area still has a rectangular maximum coordinate range, but the player cannot walk through the void cells.
