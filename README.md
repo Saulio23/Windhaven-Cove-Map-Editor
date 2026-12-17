@@ -1,46 +1,41 @@
-# Windhaven Cove custom-map integration (v0.5)
+# WHC World Editor 0.2
 
-The editor exports a JavaScript file containing an `Object.assign(AREA_DEFS, {...})` call. It must be loaded **after `maps.js` and before `game.js`**. This preserves the existing area-definition/build pipeline; it does not introduce a second map format.
+Standalone browser-based map editor prototype for Windhaven Cove. Open `editor/index.html` in a modern browser or serve the `editor` folder from a local/static web server.
 
-## Why a small game-code change is required
+## 0.2 changes
 
-The v0.5 runtime stores terrain in a `Uint8Array` and supports tile IDs 0–11. A removed editor cell must be represented by a new `void` tile ID (12). It must be invisible when drawn but solid for movement, so players cannot walk outside the irregular map shape. The editor exports `base: 'void'` and normal existing `fill` operations for all placed cells.
+- Dedicated Paint / Add tool: paints the selected terrain into empty cells or replaces existing terrain.
+- Dedicated Remove Tile tool: removes cells completely, creating irregular map outlines. Removed cells are stored as `null` in the editor project and export as `void` in the game map.
+- Map dimensions still define a rectangular storage envelope; the terrain footprint inside it can now have irregular edges and holes.
+- Undo / redo buttons plus Ctrl/Cmd+Z and Ctrl/Cmd+Y keyboard shortcuts.
+- Bucket Fill for contiguous regions.
+- Eyedropper to select the terrain under the pointer.
+- Brush sizes apply to painting and removal.
+- Drag interpolation helps avoid gaps during fast paint/remove strokes.
+- Save/reopen project preserves empty cells and supports earlier v0.1 project files.
+- Export uses the current v0.5 `AREA_DEFS`/`ops` map definition format and emits an `Object.assign(AREA_DEFS, ...)` script intended to load after `maps.js` and before `game.js`.
+- Export checks that the map is not entirely empty and the spawn tile is present.
+- Existing pan, zoom, grid and debug controls retained.
 
-Apply `game-void-support.patch` to the exact v0.5 `game.js`, or make these three changes manually:
+## Current v0.5 map format
 
-1. Add `VOID: 12` to the `T` object.
-2. Append `1` to `SOLID_TILE` and add `void: 12` to `TILE_NAMES`.
-3. At the very start of `drawTile(t, x, y, time)`, add `if (t === T.VOID) return;`.
+`maps.js` defines `START_AREA` and `AREA_DEFS`. Each area has `name`, `w`, `h`, `seed`, `base`, `spawn`, `ops`, `exits` and `objects` fields. `game.js` `buildArea()` creates the runtime `Uint8Array` from `base` and ordered `fill`, `ellipse` and `border` operations. Exits and objects are separate definitions.
 
-The patch file contains only these changes. It intentionally does not change shallow-water movement; v0.5 currently treats shallow water as solid, and that is a separate gameplay change.
+Editor export uses `base: 'void'` and emits row-wise `fill` operations for each contiguous run of placed terrain. This allows the existing operation parser to create an irregular footprint without changing the map storage format. The game needs a small `VOID` tile addition so removed cells render transparent and block movement. See `integration/README.md` and `integration/game-void-support.patch`.
 
-## Load the exported custom map
+## Important limitations
 
-1. Put the exported `farm_test.maps_custom.js` (or whatever filename the editor gives you) in the same folder as `maps.js` and `game.js`.
-2. In `index.html`, add the custom map script between the existing map and game scripts:
+- Terrain artwork remains placeholder colour blocks.
+- The editor currently offers grass, dirt/mud, stone, shallow freshwater and deep freshwater only.
+- Export currently handles terrain and spawn only. Exits, doors, objects, object collision, farming states, crop placement, transitions/autotiling and decorations are future work.
+- Debug mode shows the grid and the current v0.5 solid-water overlay; full object/exit debug overlays will be added with those editor tools.
+- Current v0.5 `SOLID_TILE` flags mark both shallow and deep water as solid. The planned shallow-water walkability still requires a separate main-game change.
 
-```html
-<script src="maps.js"></script>
-<script src="farm_test.maps_custom.js"></script>
-<script src="game.js"></script>
-```
+## Test sequence
 
-3. In `maps.js`, temporarily change `const START_AREA = 'beach_s';` to the exported Area ID (for the default editor project this is `farm_test`). This makes the exported area the starting playable area for the test. Change it back after testing if desired.
-4. Keep the custom map ID unique. If it duplicates an existing key, it intentionally replaces that area definition.
-5. Open/reload the game. `game.js` calls `resetAreas()` during startup, after the custom script has extended `AREA_DEFS`, so the custom area is built by the existing `buildArea()` function.
-
-## What should work in the first export test
-
-- Map width/height and 16px tile layout.
-- Grass, dirt/mud, natural stone, shallow freshwater and deep freshwater, using existing v0.5 tile names.
-- Irregular outlines: removed cells are invisible `void` and block movement.
-- Spawn position.
-- Existing game rendering, collision and player movement over the exported terrain.
-
-## Not yet exported by World Editor 0.2
-
-Exits/doors, placed objects, object collision boxes, farming soil states, crop placement, decorative overlays, seasonal variants and autotile metadata. These remain later editor milestones. The initial export is a terrain-only playable test area.
-
-## Important boundary detail
-
-The map's width and height remain a rectangular storage envelope, as required by the existing `buildArea()` system. The visible/playable map shape inside that envelope can be irregular because individual cells can be `void`. The area still has a rectangular maximum coordinate range, but the player cannot walk through the void cells.
+1. Open `editor/index.html`.
+2. Paint a small terrain layout, remove cells to create an irregular edge, and set the spawn on a placed tile.
+3. Test undo/redo, save/reopen and pan/zoom.
+4. Export the map JavaScript.
+5. Follow `integration/README.md` to add VOID support and load the exported script into a copy of Windhaven Cove v0.5.
+6. Temporarily set `START_AREA` to the exported area ID and test movement/collision in-game.
