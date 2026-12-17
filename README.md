@@ -27,3 +27,9 @@ For a later, cleaner integration, we can add a separate `maps_custom.js` loaded 
 - Debug mode currently shows tile boundaries and solid-tile overlays. The game's existing object and exit collision overlays will be added when those map elements are supported in the editor.
 - Current v0.5 `SOLID_TILE` flags mark both shallow and deep water as solid. This differs from the planned design where shallow water is walkable; that gameplay change must be implemented and tested in the main game separately. This prototype intentionally mirrors v0.5 for compatibility.
 - The export is an area-definition snippet, not a replacement `maps.js` file.
+
+
+## View navigation update (0.1.1)
+- Added a dedicated **Pan / Move** tool. Dragging the canvas while this tool is selected moves the view and never changes tiles.
+- Desktop users can also hold **Space** and drag, or use the middle/right mouse button to pan.
+- The canvas shows grab/grabbing cursors when panning.

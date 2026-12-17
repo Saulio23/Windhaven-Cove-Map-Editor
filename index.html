@@ -26,7 +26,7 @@
     <label>Spawn Y<input id="spawnY" type="number" min="0" value="12"></label>
     <hr>
     <h2>Tools</h2>
-    <div class="tool-row"><button class="tool active" data-tool="paint">Paint</button><button class="tool" data-tool="erase">Erase</button></div>
+    <div class="tool-row"><button class="tool active" data-tool="paint">Paint</button><button class="tool" data-tool="erase">Erase</button><button class="tool" data-tool="pan" title="Move the map without editing tiles">Pan / Move</button></div>
     <label>Brush size<select id="brushSize"><option value="1">1 × 1</option><option value="2">2 × 2</option><option value="3">3 × 3</option></select></label>
     <hr>
     <h2>Terrain palette</h2>
@@ -38,7 +38,7 @@
     <p class="hint">Debug mode mirrors the current game's basic tile-boundary and solid-tile overlay conventions. Object collision and exit overlays will be added when those editor tools are introduced.</p>
   </aside>
   <section class="workspace">
-    <div class="canvas-toolbar"><span id="mapInfo">farm · 56 × 44 · 16px tiles</span><span>Drag to paint · Use two fingers or wheel to zoom</span><button id="resetViewBtn">Reset view</button></div>
+    <div class="canvas-toolbar"><span id="mapInfo">farm · 56 × 44 · 16px tiles</span><span>Paint: drag · Pan: select Pan / Move or hold Space · Wheel: zoom</span><button id="resetViewBtn">Reset view</button></div>
     <div class="canvas-wrap" id="canvasWrap"><canvas id="mapCanvas" width="1200" height="800"></canvas></div>
     <footer><span id="status">Ready. Select a terrain and paint on the map.</span><span>16 × 16 world tiles</span></footer>
   </section>
