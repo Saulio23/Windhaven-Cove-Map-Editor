@@ -11,7 +11,7 @@
   ];
   const $ = id => document.getElementById(id);
   const canvas = $('mapCanvas'), ctx = canvas.getContext('2d');
-  let map = {format:'whc-editor-project',version:2,areaId:'farm_test',name:'Farm Test',w:56,h:44,seed:11,base:'void',spawn:[27,12],tiles:[]};
+  let map = {format:'whc-editor-project',version:2,areaId:'farm_test',name:'Farm Test',w:56,h:44,seed:11,base:'void',spawn:[27,12],exits:[],tiles:[]};
   let selected='grass', tool='paint', zoom=1, panX=20, panY=20, painting=false, panning=false, lastCell=null, lastPointer=null, spaceHeld=false;
   let undoStack=[], redoStack=[], strokeSnapshot=null, changedInStroke=false;
   const HISTORY_LIMIT=100;
@@ -24,10 +24,10 @@
     undoStack.push(snapshot); if(undoStack.length>HISTORY_LIMIT)undoStack.shift(); redoStack=[]; updateHistoryButtons();
   }
   function updateHistoryButtons(){ $('undoBtn').disabled=!undoStack.length; $('redoBtn').disabled=!redoStack.length; }
-  function restoreMap(data){map={...data,tiles:[...data.tiles]};syncFields();draw();updateHistoryButtons();}
+  function restoreMap(data){map={...data,exits:Array.isArray(data.exits)?data.exits:[],tiles:[...data.tiles]};syncFields();draw();updateHistoryButtons();}
   function undo(){if(!undoStack.length)return;redoStack.push(cloneMap());restoreMap(undoStack.pop());setStatus('Undo complete.');}
   function redo(){if(!redoStack.length)return;undoStack.push(cloneMap());restoreMap(redoStack.pop());setStatus('Redo complete.');}
-  function syncFields(){ $('areaId').value=map.areaId; $('areaName').value=map.name; $('mapW').value=map.w; $('mapH').value=map.h; $('spawnX').value=map.spawn[0]; $('spawnY').value=map.spawn[1]; $('mapInfo').textContent=`${map.areaId} · ${map.w} × ${map.h} · 16px tiles · ${map.tiles.filter(t=>t!==null).length} placed`; }
+  function syncFields(){ $('areaId').value=map.areaId; $('areaName').value=map.name; $('mapW').value=map.w; $('mapH').value=map.h; $('spawnX').value=map.spawn[0]; $('spawnY').value=map.spawn[1]; $('mapInfo').textContent=`${map.areaId} · ${map.w} × ${map.h} · 16px tiles · ${map.tiles.filter(t=>t!==null).length} placed · ${(map.exits||[]).length} exits`; }
   function buildPalette(){
     $('palette').innerHTML='';
     for(const t of TILES){const b=document.createElement('button');b.className='tile-choice'+(t.id===selected?' active':'');b.innerHTML=`<span class="swatch" style="background:${t.color}"></span><span>${t.label}</span>`;b.addEventListener('click',()=>{selected=t.id;buildPalette();if(tool==='eyedropper')selectTool('paint');setStatus(`Selected ${t.label}. Painting adds or replaces a tile.`);});$('palette').appendChild(b);}
@@ -45,10 +45,11 @@
       if($('debugToggle').checked&&(id==='shallow'||id==='deep')){ctx.fillStyle='rgba(255,60,60,.35)';ctx.fillRect(px,py,cell,cell);}
     }
     if($('gridToggle').checked){ctx.beginPath();ctx.strokeStyle=$('debugToggle').checked?'rgba(255,255,255,.28)':'rgba(0,0,0,.22)';ctx.lineWidth=1;for(let x=0;x<=map.w;x++){let px=ox+x*cell;ctx.moveTo(px,oy);ctx.lineTo(px,oy+map.h*cell);}for(let y=0;y<=map.h;y++){let py=oy+y*cell;ctx.moveTo(ox,py);ctx.lineTo(ox+map.w*cell,py);}ctx.stroke();}
+    for(const ex of (map.exits||[])){const px=ox+ex.x*cell,py=oy+ex.y*cell;ctx.fillStyle=ex.mode==='interaction'?'rgba(255,190,70,.72)':'rgba(70,220,190,.72)';ctx.fillRect(px,py,(ex.w||1)*cell,(ex.h||1)*cell);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.strokeRect(px+1,py+1,(ex.w||1)*cell-2,(ex.h||1)*cell-2);if($('debugToggle').checked){ctx.fillStyle='#fff';ctx.font='bold 10px monospace';ctx.fillText(ex.id,px+2,py+11);}}
     const sx=ox+(map.spawn[0]+.5)*cell,sy=oy+(map.spawn[1]+.5)*cell;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,Math.max(4,cell*.28),0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.fillText('SPAWN',sx+7,sy-7);
     syncMapInfo();
   }
-  function syncMapInfo(){ $('mapInfo').textContent=`${map.areaId} · ${map.w} × ${map.h} · 16px tiles · ${map.tiles.filter(t=>t!==null).length} placed`; }
+  function syncMapInfo(){ $('mapInfo').textContent=`${map.areaId} · ${map.w} × ${map.h} · 16px tiles · ${map.tiles.filter(t=>t!==null).length} placed · ${(map.exits||[]).length} exits`; }
   function canvasCell(e){const r=canvas.getBoundingClientRect();return{x:Math.floor((e.clientX-r.left-panX)/(TILE*zoom)),y:Math.floor((e.clientY-r.top-panY)/(TILE*zoom))};}
   function inBounds(c){return c.x>=0&&c.y>=0&&c.x<map.w&&c.y<map.h;}
   function applyAt(c){if(!inBounds(c))return false;const size=+$('brushSize').value,id=tool==='remove'?null:selected;let changed=false;for(let yy=0;yy<size;yy++)for(let xx=0;xx<size;xx++){const x=c.x+xx,y=c.y+yy;if(x>=map.w||y>=map.h)continue;const i=y*map.w+x;if(map.tiles[i]!==id){map.tiles[i]=id;changed=true;}}if(changed){changedInStroke=true;draw();}return changed;}
@@ -56,9 +57,22 @@
   function floodFill(start){if(!inBounds(start))return;const index=start.y*map.w+start.x,old=map.tiles[index],next=selected;if(old===next)return;pushUndo();const stack=[start],seen=new Uint8Array(map.w*map.h);while(stack.length){const p=stack.pop();if(!inBounds(p))continue;const i=p.y*map.w+p.x;if(seen[i]||map.tiles[i]!==old)continue;seen[i]=1;map.tiles[i]=next;stack.push({x:p.x+1,y:p.y},{x:p.x-1,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y-1});}draw();setStatus('Filled connected region.');}
   function selectTool(next){tool=next;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));canvas.classList.toggle('pan-tool',tool==='pan');setStatus(({pan:'Pan tool selected. Drag to move the map without editing tiles.',remove:'Remove Tile selected. Drag to cut away cells and create irregular map edges.',fill:'Fill tool selected. Tap a connected region to fill it.',eyedropper:'Eyedropper selected. Tap a placed tile to select its terrain.',paint:'Paint tool selected. Drag to add or replace tiles.'})[tool]||'Tool selected.');}
   function beginPan(e){panning=true;painting=false;lastCell=null;lastPointer={x:e.clientX,y:e.clientY};canvas.classList.add('panning');canvas.setPointerCapture(e.pointerId);setStatus('Moving map view. Tiles will not be changed.');}
+  function addConnection(c){
+    if(!inBounds(c))return;
+    const id=prompt('Unique exit ID:',`exit_${(map.exits||[]).length+1}`);if(!id)return;
+    const to=prompt('Destination map ID (must match another exported area):','test_area_b');if(!to)return;
+    const ew=Math.max(1,Math.min(12,+(prompt('Exit width in tiles:','1')||1))),eh=Math.max(1,Math.min(12,+(prompt('Exit height in tiles:','1')||1)));
+    const ax=+(prompt('Arrival X tile on destination map:','2')||0),ay=+(prompt('Arrival Y tile on destination map:','2')||0);
+    const mode=prompt('Type "walk" for automatic walk-through, or "interact" for button-operated doorway:','walk');if(!mode)return;
+    const face=prompt('Arrival facing: n, s, e or w','s')||'s';
+    const faces={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]};
+    const exit={id:id.trim().replace(/[^a-zA-Z0-9_-]/g,'_'),x:c.x,y:c.y,w:Math.min(ew,map.w-c.x),h:Math.min(eh,map.h-c.y),to:to.trim(),at:[ax,ay],face:faces[face.toLowerCase()]||[0,1],mode:mode.toLowerCase().startsWith('i')?'interaction':'walk'};
+    if(!Array.isArray(map.exits))map.exits=[];pushUndo();map.exits.push(exit);draw();setStatus(`Added ${exit.mode} exit ${exit.id} → ${exit.to} (${ax}, ${ay}).`);
+  }
   canvas.addEventListener('pointerdown',e=>{
     if(tool==='pan'||spaceHeld||e.button===1||e.button===2){e.preventDefault();beginPan(e);return;}if(e.button!==0)return;
     const c=canvasCell(e);if(!inBounds(c))return;
+    if(tool==='connection'){addConnection(c);return;}
     if(tool==='fill'){floodFill(c);return;}
     if(tool==='eyedropper'){const id=map.tiles[c.y*map.w+c.x];if(id!==null){selected=id;buildPalette();setStatus(`Picked ${tileById(id).label}.`);}else setStatus('That cell is empty.');return;}
     painting=true;strokeSnapshot=cloneMap();changedInStroke=false;lastCell=null;canvas.setPointerCapture(e.pointerId);applyAt(c);lastCell=c;
@@ -86,11 +100,11 @@
   function exportGame(){
     if(!map.tiles.some(t=>t!==null)){setStatus('Cannot export an entirely empty map. Add some terrain first.');return;}
     const [sx,sy]=map.spawn;if(map.tiles[sy*map.w+sx]===null){setStatus('Cannot export: the spawn position is on an empty cell. Move the spawn onto a placed tile.');return;}
-    const safeId=map.areaId.replace(/[^a-zA-Z0-9_-]/g,'_');const def={name:map.name,w:map.w,h:map.h,seed:map.seed||11,base:'void',spawn:[sx,sy],ops:makeOps(),exits:[],objects:[]};
-    const source=`// WHC World Editor 0.2 export\n// Uses the existing v0.5 AREA_DEFS / buildArea() operation format.\n// Requires the small VOID-tile compatibility change described in integration/README.md.\nObject.assign(AREA_DEFS, ${JSON.stringify({[safeId]:def},null,2)});\n`;
-    download(`${safeId}.maps_custom.js`,source,'text/javascript');setStatus('Custom map exported. Apply the VOID integration patch and load this file after maps.js, before game.js.');
+    const safeId=map.areaId.replace(/[^a-zA-Z0-9_-]/g,'_');const def={name:map.name,w:map.w,h:map.h,seed:map.seed||11,base:'void',spawn:[sx,sy],ops:makeOps(),exits:(map.exits||[]).map(e=>({rect:[e.x,e.y,e.w||1,e.h||1],to:e.to,at:e.at,face:e.face,tile:'path',mode:e.mode,id:e.id})),objects:[]};
+    const source=`// WHC World Editor 0.3 export\n// Uses the existing v0.5 AREA_DEFS / buildArea() operation format.\n// Requires the small VOID-tile compatibility change described in integration/README.md.\nObject.assign(AREA_DEFS, ${JSON.stringify({[safeId]:def},null,2)});\n`;
+    download(`${safeId}.maps_custom.js`,source,'text/javascript');setStatus('Custom map exported with connections. Load all custom map scripts after maps.js and before game.js.');
   }
   $('exportBtn').addEventListener('click',exportGame);
-  $('newBtn').addEventListener('click',()=>{if(!confirm('Start a new empty map? Unsaved changes will be lost.'))return;pushUndo();map={format:'whc-editor-project',version:2,areaId:'new_area',name:'New Area',w:56,h:44,seed:11,base:'void',spawn:[27,12],tiles:makeBlank(56,44,null)};syncFields();draw();setStatus('New empty map created. Paint adds terrain; Remove Tile cuts the outline.');});
+  $('newBtn').addEventListener('click',()=>{if(!confirm('Start a new empty map? Unsaved changes will be lost.'))return;pushUndo();map={format:'whc-editor-project',version:2,areaId:'new_area',name:'New Area',w:56,h:44,seed:11,base:'void',spawn:[27,12],exits:[],tiles:makeBlank(56,44,null)};syncFields();draw();setStatus('New empty map created. Paint adds terrain; Remove Tile cuts the outline.');});
   buildPalette();syncFields();updateHistoryButtons();fitCanvas();
 })();
