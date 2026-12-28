@@ -1,10 +1,24 @@
-# WHC World Editor 0.4 – Elevation Update
+# Windhaven Cove
 
-This package upgrades the supplied WHC World Editor 0.3 Map Connections Test build.
+A pixel-art farm / life-sim RPG set on an archipelago. HTML5 canvas + vanilla JavaScript, built for GitHub Pages and phone-first touch play, with up to 4-player co-op.
 
-- `editor/` – updated standalone World Editor 0.4.
-- `integration/ELEVATION_MAP_FORMAT.md` – exact elevation export contract for the future main-game patch.
-- `WindhavenCove_Connection_Test/` – original bundled v0.3 connection-test game files, retained unchanged as a reference/compatibility test harness. These files do not yet implement elevation gameplay.
-- `README-WHC-0.4.md` – editor feature list, usage and test sequence.
+**Version notes: see the Changelog (Home screen, bottom right, or the pause menu).**
 
-Open `editor/index.html` to use the editor. See `README-WHC-0.4.md` for the test sequence and limitations.
+## Run
+Host this folder on GitHub Pages (or any web server). On iPhone: Safari > Share > Add to Home Screen. Saves live in the browser, and Safari tabs and the home screen app keep separate saves.
+
+## Files
+`index.html`, `game.js`, `maps.js` (the area maps), `style.css`, `manifest.json`, `netconfig.json` (optional connection settings), `README.md`, `assets/`
+
+## Controls
+- Touch: drag to move, USE button to use the held item, tap hotbar slots, bag button for the inventory
+- Keyboard and mouse: WASD / arrows move, Space / E / Enter or a mouse click = USE on the tile you face, 1-0 or the mouse wheel for the hotbar, I inventory, P / Esc pause
+- Inventory: tap = info, hold a stack = split, drag = move
+
+## Co-op
+Home > Multiplayer > pick a world to host (the pause menu shows the 6-character join code). Friends use Join a friend's world. Free services only (GitHub Pages + PeerJS). Everyone needs the same game version.
+Settings > Connection log shows how a connection is behaving (direct or relay, ping, drops) and can copy it.
+
+## WHC World Editor 0.4 note
+
+This bundled game remains the original v0.3 connection-test runtime and is intentionally unchanged. It can still be used to check that exported terrain and exit connections retain the previous format. It does not interpret the new optional `elevation` metadata; install a separate main-game elevation patch after the editor's map-format tests pass.
